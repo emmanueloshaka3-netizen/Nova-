@@ -1,0 +1,37 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 400 var(--t-md)/1.5 var(--font);
+  background: var(--bg); color: var(--text);
+  overflow: hidden; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+h1 { font-size: var(--t-xl); } h2 { font-size: var(--t-lg); } h3 { font-size: var(--t-md); }
+p { margin: 0; } a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.skip-link { position: absolute; left: var(--s4); top: -64px; z-index: 100; background: var(--accent); color: var(--on-accent); padding: var(--s2) var(--s4); border-radius: var(--r-sm); }
+.skip-link:focus { top: calc(env(safe-area-inset-top, 0px) + var(--s2)); }
+
+/* App shell: topbar / scrolling view / tabbar. Safe areas are handled here only. */
+.app { height: 100%; display: flex; flex-direction: column; max-width: 920px; margin: 0 auto; }
+.topbar {
+  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--s2) 0;
+  display: flex; align-items: center; gap: var(--s2); flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.view {
+  flex: 1; overflow-y: auto; overflow-x: hidden; outline: none;
+  padding: var(--s6) var(--s4); -webkit-overflow-scrolling: touch;
+}
+.view.enter { animation: enter var(--dur) var(--ease); }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
