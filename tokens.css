@@ -1,0 +1,46 @@
+/* Design tokens: the only place raw colours, sizes and timings are defined. */
+:root {
+  --font: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  /* 4px spacing scale */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px;
+
+  /* Radius scale: controls, cards, sheets */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
+
+  /* Type scale */
+  --t-xs: 0.75rem; --t-sm: 0.875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.625rem;
+
+  --icon: 22px;
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur: 180ms;
+
+  --success: #3FC98A; --warning: #F2B33D; --error: #F0606E;
+  --grad: linear-gradient(135deg, #35D9F5, #8B6CFF);
+}
+
+:root[data-theme="dark"] {
+  --bg: #080D18; --bg-2: #101A2B; --card: #131F32;
+  --accent: #35D9F5; --accent-2: #8B6CFF; --on-accent: #04101A;
+  --accent-text: #35D9F5;
+  --text: #F2F6FC; --text-2: #8493A8;
+  --border: rgba(132,147,168,.18);
+  --shadow: 0 8px 24px rgba(0,0,0,.35);
+  --scrim: rgba(4,8,16,.62);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #F4F7FB; --bg-2: #FFFFFF; --card: #FFFFFF;
+  --accent: #0A8FA8; --accent-2: #6B4EE6; --on-accent: #FFFFFF;
+  --accent-text: #076F84;
+  --text: #0B1424; --text-2: #50617A;
+  --border: rgba(40,60,90,.16);
+  --shadow: 0 8px 24px rgba(20,40,70,.12);
+  --scrim: rgba(10,20,40,.4);
+  --success: #1F9D68; --warning: #B7780A; --error: #C93C4B;
+  color-scheme: light;
+}
