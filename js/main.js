@@ -1,6 +1,8 @@
-import { initTheme, getPref, setPref } from './core/theme.js';
+import { initTheme, setPref } from './core/theme.js';
 import { register, startRouter } from './core/router.js';
-import { icon, novaMark } from './components/icons.js';
+import { runIntro } from './core/intro.js';
+import { icon } from './components/icons.js';
+import { logoMark } from './components/logo.js';
 import { renderTabbar, markActive } from './components/nav.js';
 import { initDrawer, openDrawer, markDrawer } from './components/drawer.js';
 import { comingScreen } from './screens/stub.js';
@@ -29,14 +31,13 @@ function themeButton() {
 }
 function renderTopbar() {
   topbar.innerHTML = `<button class="icon-btn" id="menu-btn" aria-label="Open library">${icon('menu')}</button>
-    <div class="brand">${novaMark}<span>NOVA</span></div><span class="spacer"></span>${themeButton()}`;
+    <div class="brand">${logoMark()}<span>NOVA</span></div><span class="spacer"></span>${themeButton()}`;
 }
 renderTopbar();
 topbar.addEventListener('click', (e) => {
   if (e.target.closest('#menu-btn')) openDrawer();
   if (e.target.closest('#theme-btn')) {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    setPref(next);
+    setPref(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
     renderTopbar();
   }
 });
@@ -49,5 +50,25 @@ initDrawer(document.getElementById('drawer-root'));
 startRouter(document.getElementById('view'), (path) => {
   markActive(tabbar, path);
   markDrawer(path);
-  renderTopbar(); // keeps the theme icon in sync if theme changed in Settings
+  renderTopbar();
 });
+
+// Launch: splash, then onboarding the first time. Visit #/welcome to replay it.
+let intro = false;
+async function launch(opts) {
+  if (intro) return;
+  intro = true;
+  await runIntro(opts);
+  intro = false;
+}
+function checkWelcome() {
+  if (location.hash === '#/welcome') {
+    history.replaceState(null, '', '#/home');
+    launch({ force: true, skipSplash: true });
+    return true;
+  }
+  return false;
+}
+addEventListener('hashchange', checkWelcome);
+if (!checkWelcome()) launch();
+  
