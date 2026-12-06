@@ -7,12 +7,16 @@ import { renderTabbar, markActive } from './components/nav.js';
 import { initDrawer, openDrawer, markDrawer } from './components/drawer.js';
 import { comingScreen } from './screens/stub.js';
 import settings from './screens/settings.js';
+import home from './screens/home.js';
+import chats from './screens/chats.js';
+import chat from './screens/chat.js';
 
 initTheme();
 
 // Screens. Each is { title, render(el) }. Stubs are replaced stage by stage.
-register('/home', comingScreen({ title: 'Home', icon: 'home', text: 'Your dashboard with the message composer and quick actions.', stage: 3 }));
-register('/chats', comingScreen({ title: 'Chats', icon: 'chats', text: 'Conversation history and saved chats.', stage: 3 }));
+register('/home', home);
+register('/chats', chats);
+register('/chat', chat);
 register('/projects', comingScreen({ title: 'Projects', icon: 'projects', text: 'Long-term workspaces with their own files and instructions.', stage: 4 }));
 register('/create', comingScreen({ title: 'Create', icon: 'create', text: 'Start an artifact, a coding session or a research task.', stage: 6 }));
 register('/settings', settings);
@@ -48,8 +52,9 @@ renderTabbar(tabbar);
 initDrawer(document.getElementById('drawer-root'));
 
 startRouter(document.getElementById('view'), (path) => {
-  markActive(tabbar, path);
-  markDrawer(path);
+  const tab = path === '/chat' ? '/chats' : path; // a conversation belongs to the Chats tab
+  markActive(tabbar, tab);
+  markDrawer(tab);
   renderTopbar();
 });
 
@@ -71,4 +76,3 @@ function checkWelcome() {
 }
 addEventListener('hashchange', checkWelcome);
 if (!checkWelcome()) launch();
-  
