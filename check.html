@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVA file check</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#080D18;color:#F2F6FC;margin:0;padding:16px}
+h1{font-size:1.25rem;margin:0 0 4px}p{color:#8493A8;margin:0 0 16px}
+.r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1d2a40;font-family:ui-monospace,monospace;font-size:.85rem;word-break:break-all}
+.ok{color:#3FC98A}.bad{color:#F0606E;font-weight:700}.warn{color:#F2B33D}
+#sum{margin:12px 0;font-weight:700}
+</style></head><body>
+<h1>NOVA file check</h1>
+<p>Checks that every file exists at the right path and was pasted in full. Red lines are the ones to fix.</p>
+<div id="sum">Checking…</div><div id="out"></div>
+<script>
+var EXPECTED = {"assets/logo.svg": 8362, "css/base.css": 2138, "css/chat.css": 8092, "css/components.css": 4969, "css/onboarding.css": 3350, "css/tokens.css": 1527, "index.html": 1243, "js/components/composer.js": 5155, "js/components/drawer.js": 2235, "js/components/icons.js": 3035, "js/components/logo.js": 765, "js/components/markdown.js": 2057, "js/components/modal.js": 1776, "js/components/nav.js": 753, "js/components/toast.js": 317, "js/core/chatstore.js": 1384, "js/core/intro.js": 936, "js/core/router.js": 1239, "js/core/store.js": 656, "js/core/theme.js": 759, "js/core/util.js": 695, "js/data/mock.js": 1576, "js/main.js": 3531, "js/screens/auth.js": 2851, "js/screens/chat.js": 8304, "js/screens/chats.js": 3031, "js/screens/home.js": 3334, "js/screens/onboarding.js": 1766, "js/screens/settings.js": 1114, "js/screens/splash.js": 1292, "js/screens/stub.js": 456, "js/services/mock-ai.js": 2202};
+var out=document.getElementById('out'),sum=document.getElementById('sum');
+var names=Object.keys(EXPECTED),bad=0,done=0;
+names.forEach(function(path){
+  fetch(path+'?t='+Date.now(),{cache:'no-store'}).then(function(r){
+    if(!r.ok)throw new Error('MISSING ('+r.status+')');
+    return r.text();
+  }).then(function(t){
+    var want=EXPECTED[path],got=new Blob([t]).size;
+    if(got<want*0.9)throw new Error('TOO SHORT: '+got+' of ~'+want+' bytes (paste may be cut off)');
+    row(path,'ok','OK');
+  }).catch(function(e){bad++;row(path,'bad',e.message);})
+  .then(function(){done++;if(done===names.length)sum.textContent=bad?bad+' problem(s) found. Fix the red lines.':'All '+names.length+' files found. If the app is still blank, tell me.';});
+});
+function row(p,c,m){var d=document.createElement('div');d.className='r';
+  var a=document.createElement('span');a.textContent=p;var b=document.createElement('span');b.className=c;b.textContent=m;
+  d.append(a,b);if(c==='bad')out.prepend(d);else out.append(d);}
+</script></body></html>
