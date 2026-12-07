@@ -4,7 +4,7 @@ import * as chats from '../core/chatstore.js';
 import { load } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { esc, greeting, timeAgo } from '../core/util.js';
-import { MOCK_PROJECTS } from '../data/mock.js';
+import * as projects from '../core/projectstore.js';
 
 const ACTIONS = [
   { id: 'ask', label: 'Ask NOVA', icon: 'chats' },
@@ -21,6 +21,7 @@ export default {
   render(el) {
     const name = load('session', null)?.name || '';
     const recent = chats.all().slice(0, 3);
+    const recentProjects = projects.all().slice(0, 2);
     el.innerHTML = `<div class="home">
       <section class="hello">
         <h1>${greeting()}${name ? `, <span class="grad">${esc(name)}</span>` : ''}</h1>
@@ -33,8 +34,8 @@ export default {
       <section><h2>Recent conversations</h2><div class="stack" style="gap:8px">
         ${recent.length ? recent.map((c) => `<a class="list-row" href="#/chat?id=${c.id}"><span class="list-main"><strong>${esc(c.title)}</strong><span class="muted">${timeAgo(c.updated)}</span></span></a>`).join('') : '<p class="muted">No conversations yet. Send a message to start one.</p>'}
       </div></section>
-      <section><h2>Recent projects <span class="tag">Sample</span></h2><div class="proj-row">
-        ${MOCK_PROJECTS.map((p) => `<a class="card proj" href="#/projects"><strong>${esc(p.name)}</strong><span class="muted">${esc(p.desc)}</span></a>`).join('')}
+      <section><h2>Recent projects</h2><div class="proj-row">
+        ${recentProjects.length ? recentProjects.map((p) => `<a class="card proj" href="#/project?id=${p.id}"><strong>${esc(p.name)}</strong><span class="muted">${esc(p.desc)}</span></a>`).join('') : '<p class="muted">No projects yet. Tap “Start a project” above.</p>'}
       </div></section>
       <section><h2>Suggested</h2><div class="chips">
         ${IDEAS.map((t) => `<button class="chip chip-btn" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}
@@ -58,7 +59,7 @@ export default {
       else if (prefill[qa]) composer.setValue(prefill[qa]);
       else if (qa === 'doc') composer.pickFile();
       else if (qa === 'artifact') navigate('/create');
-      else if (qa === 'project') navigate('/projects');
+      else if (qa === 'project') navigate('/projects?new=1');
       const idea = e.target.closest('[data-idea]')?.dataset.idea;
       if (idea) composer.setValue(idea);
     });
