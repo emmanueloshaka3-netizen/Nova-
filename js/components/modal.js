@@ -21,16 +21,32 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger
 }
 
 export function promptDialog({ title, label, value = '', confirmLabel = 'Save' }) {
+  return formDialog({ title, confirmLabel, fields: [{ name: 'v', label, value, required: true, maxlength: 80 }] })
+    .then((r) => (r ? r.v : null));
+}
+
+// Generic form. fields: [{ name, label, type: 'text'|'textarea', value, required, maxlength, rows }]
+// Resolves with { name: value } (trimmed), or null if cancelled.
+export function formDialog({ title, fields, confirmLabel = 'Save' }) {
   return new Promise((resolve) => {
     let result = null;
-    const d = open(`<form method="dialog" class="stack"><h2>${esc(title)}</h2>
-      <div class="field"><label for="pd-in">${esc(label)}</label><input id="pd-in" maxlength="80"></div>
+    const body = fields.map((f, i) => {
+      const attrs = `id="fd-${i}" maxlength="${f.maxlength || 200}"${f.required ? ' required' : ''}`;
+      const input = f.type === 'textarea' ? `<textarea ${attrs} rows="${f.rows || 3}"></textarea>` : `<input ${attrs}>`;
+      return `<div class="field"><label for="fd-${i}">${esc(f.label)}${f.required ? ' *' : ''}</label>${input}</div>`;
+    }).join('');
+    const d = open(`<form method="dialog" class="stack"><h2>${esc(title)}</h2>${body}
+      <p class="form-error" role="alert"></p>
       <div class="modal-actions"><button type="button" class="btn ghost" data-no>Cancel</button><button class="btn" type="submit">${esc(confirmLabel)}</button></div></form>`);
-    const input = d.querySelector('#pd-in');
-    input.value = value;
-    input.select();
+    fields.forEach((f, i) => { d.querySelector(`#fd-${i}`).value = f.value || ''; });
+    d.querySelector('#fd-0').focus();
     d.querySelector('[data-no]').onclick = () => d.close();
-    d.querySelector('form').addEventListener('submit', () => { result = input.value.trim() || null; });
+    d.querySelector('form').addEventListener('submit', (e) => {
+      const values = Object.fromEntries(fields.map((f, i) => [f.name, d.querySelector(`#fd-${i}`).value.trim()]));
+      const missing = fields.find((f) => f.required && !values[f.name]);
+      if (missing) { e.preventDefault(); d.querySelector('.form-error').textContent = `${missing.label} is required.`; return; }
+      result = values;
+    });
     d.addEventListener('close', () => resolve(result));
   });
 }
