@@ -1,54 +1,174 @@
 import { icon } from '../components/icons.js';
-import { confirmDialog } from '../components/modal.js';
+import { logoMark } from '../components/logo.js';
+import { renderMarkdown } from '../components/markdown.js';
+import { createComposer } from '../components/composer.js';
+import { confirmDialog, promptDialog } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { navigate } from '../core/router.js';
-import { esc, timeAgo } from '../core/util.js';
+import { esc } from '../core/util.js';
 import * as chats from '../core/chatstore.js';
+import { streamReply, MOCK_TAG } from '../services/mock-ai.js';
+
+const btn = (act, id, label, ic, pressed) =>
+  `<button type="button" data-act="${act}" data-id="${id}" aria-label="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${icon(ic)}</button>`;
 
 export default {
-  title: 'Chats',
-  render(el) {
-    let query = '', filter = 'all';
-    el.innerHTML = `<div class="stack">
-      <div class="list-head"><h1>Chats</h1><button class="btn" data-new>${icon('plus')}<span>New chat</span></button></div>
-      <div class="field"><label class="sr-only" for="q">Search chats</label><input id="q" type="search" placeholder="Search conversations" autocomplete="off"></div>
-      <div class="segmented two">
-        <label><input type="radio" name="f" value="all" checked><span>All</span></label>
-        <label><input type="radio" name="f" value="saved"><span>Saved</span></label>
+  title: 'Chat',
+  render(el, params) {
+    const id = params.id;
+    if (!chats.get(id)) {
+      el.innerHTML = `<div class="empty"><h1>Conversation not found</h1><p class="muted">It may have been deleted.</p><a class="btn" href="#/chats">Back to chats</a></div>`;
+      return;
+    }
+    el.classList.add('flush');
+    el.innerHTML = `<div class="chat">
+      <div class="chat-head">
+        <a class="icon-btn" href="#/chats" aria-label="Back to chats">${icon('back')}</a>
+        <button class="chat-title" data-rename aria-label="Rename conversation"></button>
+        <button class="icon-btn" data-save aria-label="Save conversation">${icon('bookmark')}</button>
+        <button class="icon-btn" data-del aria-label="Delete conversation">${icon('trash')}</button>
       </div>
-      <div class="stack" id="list" style="gap:8px"></div></div>`;
-    const list = el.querySelector('#list');
+      <div class="msgs" id="msgs"></div>
+      <div id="composer-slot"></div>
+    </div>`;
 
-    function draw() {
-      const q = query.toLowerCase();
-      const rows = chats.all().filter((c) =>
-        (filter === 'all' || c.saved) &&
-        (!q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.text.toLowerCase().includes(q))));
-      if (!rows.length) {
-        const none = !chats.all().length;
-        list.innerHTML = `<div class="empty"><h2>${none ? 'No conversations yet' : 'Nothing found'}</h2><p class="muted">${none ? 'Start a new chat to see it here.' : 'Try a different search or filter.'}</p></div>`;
-        return;
+    const $ = (s) => el.querySelector(s);
+    const msgsEl = $('#msgs');
+    let busy = false, ctrl = null, editing = null, pinned = true;
+
+    msgsEl.addEventListener('scroll', () => { pinned = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 80; });
+    const stick = () => { if (pinned) msgsEl.scrollTop = msgsEl.scrollHeight; };
+
+    const chat = () => chats.get(id);
+    const header = () => {
+      $('[data-rename]').textContent = chat().title;
+      const s = $('[data-save]');
+      s.classList.toggle('on', chat().saved);
+      s.setAttribute('aria-pressed', String(chat().saved));
+    };
+
+    const userHTML = (m) => {
+      if (editing === m.id) {
+        return `<div class="msg user editing"><textarea class="edit-ta" rows="3" aria-label="Edit message">${esc(m.text)}</textarea>
+          <div class="modal-actions"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn" data-act="resend" data-id="${m.id}">Save and resend</button></div></div>`;
       }
-      list.innerHTML = rows.map((c) => {
-        const last = (c.messages.at(-1)?.text || 'No messages yet').replace(/[*`#]/g, '').replace(/\s+/g, ' ');
-        return `<div class="list-row"><a class="list-main" href="#/chat?id=${c.id}"><strong>${esc(c.title)}</strong>
-          <span class="muted">${esc(last.slice(0, 60))} · ${timeAgo(c.updated)}</span></a>
-          <button class="icon-btn ${c.saved ? 'on' : ''}" data-save="${c.id}" aria-pressed="${c.saved}" aria-label="Save conversation">${icon('bookmark')}</button>
-          <button class="icon-btn" data-del="${c.id}" aria-label="Delete conversation">${icon('trash')}</button></div>`;
-      }).join('');
+      const files = (m.files || []).map((f) => `<span class="chip">${icon('file')}<span>${esc(f.name)}</span></span>`).join('');
+      return `<div class="msg user"><div class="bubble">${esc(m.text)}${files ? `<div class="chips">${files}</div>` : ''}</div>
+        <div class="actions">${btn('edit', m.id, 'Edit message', 'pencil')}</div></div>`;
+    };
+    const aiHTML = (m, last) => `<div class="msg ai"><span class="avatar">${logoMark()}</span><div class="ai-body">
+      ${m.mock ? `<span class="tag">${MOCK_TAG}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
+      <div class="actions">${btn('copy', m.id, 'Copy response', 'copy')}${last ? btn('regen', m.id, 'Regenerate response', 'refresh') : ''}
+      ${btn('up', m.id, 'Good response', 'up', m.fb === 'up')}${btn('down', m.id, 'Poor response', 'down', m.fb === 'down')}</div></div></div>`;
+
+    function render() {
+      const ms = chat().messages;
+      const lastAi = [...ms].reverse().find((m) => m.role === 'ai')?.id;
+      msgsEl.innerHTML = ms.length
+        ? ms.map((m) => (m.role === 'user' ? userHTML(m) : aiHTML(m, m.id === lastAi && !busy))).join('')
+        : `<div class="empty"><h2>Start the conversation</h2><p class="muted">Type a message below. Replies are demo replies until NOVA is connected to a backend.</p></div>`;
+      header();
+      stick();
     }
 
-    el.querySelector('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
-    el.querySelectorAll('input[name="f"]').forEach((r) => r.addEventListener('change', () => { filter = r.value; draw(); }));
-    el.querySelector('[data-new]').onclick = () => navigate(`/chat?id=${chats.create().id}`);
-    list.addEventListener('click', async (e) => {
-      const s = e.target.closest('[data-save]')?.dataset.save;
-      if (s) { chats.toggleSaved(s); draw(); return; }
-      const d = e.target.closest('[data-del]')?.dataset.del;
-      if (d && await confirmDialog({ title: 'Delete this conversation?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) {
-        chats.remove(d); toast('Conversation deleted'); draw();
+    async function reply() {
+      busy = true; composer.setBusy(true); pinned = true;
+      ctrl = new AbortController();
+      const stop = () => { ctrl?.abort(); removeEventListener('hashchange', stop); };
+      addEventListener('hashchange', stop);
+      render();
+      const holder = document.createElement('div');
+      holder.className = 'msg ai';
+      holder.innerHTML = `<span class="avatar">${logoMark()}</span><div class="ai-body"><span class="tag">${MOCK_TAG}</span>
+        <div class="md"><span class="typing" role="status" aria-label="NOVA is typing"><i></i><i></i><i></i></span></div></div>`;
+      msgsEl.append(holder); stick();
+      const mdEl = holder.querySelector('.md');
+      const lastUser = [...chat().messages].reverse().find((m) => m.role === 'user')?.text || '';
+      let text = '';
+      try {
+        const r = await streamReply(lastUser, { signal: ctrl.signal, onToken: (t) => { text += t; mdEl.innerHTML = renderMarkdown(text); stick(); } });
+        text = r.text;
+        if (text.trim()) chats.addMessage(id, { role: 'ai', text, mock: true });
+      } catch (err) {
+        console.error(err);
+        toast('Could not generate a reply. Try again.', 'error');
+      } finally {
+        removeEventListener('hashchange', stop);
+        busy = false; ctrl = null; composer.setBusy(false);
+        if (el.isConnected) render();
+      }
+    }
+
+    const composer = createComposer({
+      placeholder: 'Message NOVA',
+      onSend({ text, files }) {
+        if (busy) return;
+        chats.addMessage(id, { role: 'user', text, files });
+        if (chat().title === 'New chat' && text) chats.rename(id, text.slice(0, 48));
+        reply();
+      },
+      onStop() { ctrl?.abort(); },
+    });
+    $('#composer-slot').replaceWith(composer.el);
+
+    msgsEl.addEventListener('click', async (e) => {
+      const codeBtn = e.target.closest('[data-copy-code]');
+      if (codeBtn) {
+        try { await navigator.clipboard.writeText(codeBtn.closest('.code').querySelector('pre').textContent); toast('Code copied', 'success'); }
+        catch { toast('Copy is not available here.', 'error'); }
+        return;
+      }
+      const b = e.target.closest('[data-act]');
+      if (!b || busy) return;
+      const mid = b.dataset.id;
+      const ms = chat().messages;
+      const idx = ms.findIndex((m) => m.id === mid);
+      switch (b.dataset.act) {
+        case 'copy':
+          try { await navigator.clipboard.writeText(ms[idx].text); toast('Response copied', 'success'); }
+          catch { toast('Copy is not available here.', 'error'); }
+          break;
+        case 'regen': chats.truncate(id, idx); reply(); break;
+        case 'up': case 'down': {
+          const v = b.dataset.act;
+          chats.patchMessage(id, mid, { fb: ms[idx].fb === v ? null : v });
+          render();
+          if (ms[idx].fb) toast('Thanks for the feedback', 'success');
+          break;
+        }
+        case 'edit': editing = mid; render(); msgsEl.querySelector('.edit-ta')?.focus(); break;
+        case 'cancel': editing = null; render(); break;
+        case 'resend': {
+          const text = msgsEl.querySelector('.edit-ta').value.trim();
+          if (!text) return toast('A message cannot be empty.', 'error');
+          const files = ms[idx].files;
+          editing = null;
+          chats.truncate(id, idx);
+          chats.addMessage(id, { role: 'user', text, files });
+          reply();
+          break;
+        }
       }
     });
-    draw();
+
+    $('[data-rename]').onclick = async () => {
+      const t = await promptDialog({ title: 'Rename conversation', label: 'Title', value: chat().title });
+      if (t) { chats.rename(id, t); header(); }
+    };
+    $('[data-save]').onclick = () => { toast(chats.toggleSaved(id) ? 'Saved' : 'Removed from saved'); header(); };
+    $('[data-del]').onclick = async () => {
+      if (await confirmDialog({ title: 'Delete this conversation?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true })) {
+        ctrl?.abort(); chats.remove(id); navigate('/chats');
+      }
+    };
+
+    render();
+    // Arrived from Home with a first message that still needs a reply.
+    const ms = chat().messages;
+    if (params.reply === '1' && ms.at(-1)?.role === 'user') {
+      history.replaceState(null, '', `#/chat?id=${id}`);
+      reply();
+    }
   },
 };
+                                
