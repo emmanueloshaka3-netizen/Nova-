@@ -1,0 +1,17 @@
+dialog.modal { max-height: 90vh; overflow-y: auto; }
+.field textarea, .field select { padding: var(--s3) var(--s4); background: var(--bg-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; resize: vertical; }
+.field textarea:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.segmented.four { grid-template-columns: repeat(4, 1fr); } .segmented.four span { font-size: var(--t-sm); }
+.status { display: inline-block; font-size: var(--t-xs); font-weight: 600; border: 1px solid var(--border); border-radius: var(--r-full); padding: 0 var(--s2); }
+.status.active { color: var(--success); } .status.paused { color: var(--warning); } .status.done { color: var(--text-2); }
+.proj-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4); }
+.proj-card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.proj-card-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-head { display: flex; align-items: center; gap: var(--s1); }
+.proj-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.proj-title h1 { font-size: var(--t-lg); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-head .icon-btn { color: var(--text-2); }
+.small { font-size: var(--t-sm); } .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-main { flex-direction: row; align-items: center; gap: var(--s3); } .file-main > span { display: flex; flex-direction: column; min-width: 0; }
+.act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
+.act-list li { display: flex; flex-direction: column; border-left: 2px solid var(--border); padding-left: var(--s3); }
