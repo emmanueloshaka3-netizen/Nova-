@@ -10,6 +10,8 @@ import settings from './screens/settings.js';
 import home from './screens/home.js';
 import chats from './screens/chats.js';
 import chat from './screens/chat.js';
+import projectsList from './screens/projects.js';
+import projectPage from './screens/project.js';
 
 initTheme();
 
@@ -17,7 +19,8 @@ initTheme();
 register('/home', home);
 register('/chats', chats);
 register('/chat', chat);
-register('/projects', comingScreen({ title: 'Projects', icon: 'projects', text: 'Long-term workspaces with their own files and instructions.', stage: 4 }));
+register('/projects', projectsList);
+register('/project', projectPage);
 register('/create', comingScreen({ title: 'Create', icon: 'create', text: 'Start an artifact, a coding session or a research task.', stage: 6 }));
 register('/settings', settings);
 register('/artifacts', comingScreen({ title: 'Artifacts', icon: 'layers', text: 'Documents, pages and diagrams NOVA has made.', stage: 6 }));
@@ -52,7 +55,7 @@ renderTabbar(tabbar);
 initDrawer(document.getElementById('drawer-root'));
 
 startRouter(document.getElementById('view'), (path) => {
-  const tab = path === '/chat' ? '/chats' : path; // a conversation belongs to the Chats tab
+  const tab = path === '/chat' ? '/chats' : path === '/project' ? '/projects' : path; // detail screens belong to their tab
   markActive(tabbar, tab);
   markDrawer(tab);
   renderTopbar();
