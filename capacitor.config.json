@@ -1,0 +1,10 @@
+{
+  "appId": "com.nova.assistant",
+  "appName": "NOVA",
+  "webDir": "www",
+  "backgroundColor": "#080D18",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}
