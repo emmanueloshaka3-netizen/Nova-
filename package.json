@@ -1,0 +1,18 @@
+{
+  "name": "nova",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVA AI assistant (frontend prototype)",
+  "scripts": {
+    "build": "node scripts/build-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}
