@@ -6,6 +6,7 @@ const DEFAULTS = {
   textSize: 'default', language: 'en', personality: 'friendly', customPersonality: '',
   length: 'balanced', format: 'auto', instructions: '',
   memoryEnabled: true, notifyUpdates: false, notifyReminders: false,
+  voiceName: '', voiceRate: 1, speakReplies: true,
 };
 let prefs = { ...DEFAULTS, ...load('prefs', {}) };
 
