@@ -1,4 +1,4 @@
-.intro { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.intro { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; padding: var(--sat) 0 var(--sab); }
 .intro.leave { opacity: 0; transition: opacity 240ms; pointer-events: none; }
 
 /* Splash */
@@ -34,4 +34,3 @@
 .field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .form-error { color: var(--error); font-size: var(--t-sm); min-height: 1.25em; }
 .notice { font-size: var(--t-sm); color: var(--text-2); background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
-     
