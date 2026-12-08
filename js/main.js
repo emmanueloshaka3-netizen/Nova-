@@ -15,6 +15,11 @@ import projectsList from './screens/projects.js';
 import projectPage from './screens/project.js';
 import files from './screens/files.js';
 import memory from './screens/memory.js';
+import studio from './screens/studio.js';
+import create from './screens/create.js';
+import artifacts from './screens/artifacts.js';
+import artifact from './screens/artifact.js';
+import research from './screens/research.js';
 
 initTheme();
 applyTextSize();
@@ -25,11 +30,12 @@ register('/chats', chats);
 register('/chat', chat);
 register('/projects', projectsList);
 register('/project', projectPage);
-register('/create', comingScreen({ title: 'Create', icon: 'create', text: 'Start an artifact, a coding session or a research task.', stage: 6 }));
+register('/create', create);
 register('/settings', settings);
-register('/artifacts', comingScreen({ title: 'Artifacts', icon: 'layers', text: 'Documents, pages and diagrams NOVA has made.', stage: 6 }));
-register('/research', comingScreen({ title: 'Research', icon: 'search', text: 'Sources, findings and reports.', stage: 6 }));
-register('/studio', comingScreen({ title: 'Coding studio', icon: 'code', text: 'Editor, file explorer and preview.', stage: 6 }));
+register('/artifacts', artifacts);
+register('/artifact', artifact);
+register('/research', research);
+register('/studio', studio);
 register('/files', files);
 register('/memory', memory);
 register('/voice', comingScreen({ title: 'Voice', icon: 'mic', text: 'Talk with NOVA hands-free.', stage: 7 }));
@@ -59,9 +65,10 @@ renderTabbar(tabbar);
 initDrawer(document.getElementById('drawer-root'));
 
 startRouter(document.getElementById('view'), (path) => {
-  const tab = path === '/chat' ? '/chats' : path === '/project' ? '/projects' : path; // detail screens belong to their tab
-  markActive(tabbar, tab);
-  markDrawer(tab);
+  const TAB = { '/chat': '/chats', '/project': '/projects', '/artifact': '/create', '/artifacts': '/create', '/studio': '/create', '/research': '/create' };
+  const DRAWER = { '/chat': '/chats', '/project': '/projects', '/artifact': '/artifacts' };
+  markActive(tabbar, TAB[path] || path); // detail screens belong to a tab
+  markDrawer(DRAWER[path] || path);
   renderTopbar();
 });
 
