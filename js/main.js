@@ -1,4 +1,5 @@
 import { initTheme, setPref } from './core/theme.js';
+import { applyTextSize } from './core/prefs.js';
 import { register, startRouter } from './core/router.js';
 import { runIntro } from './core/intro.js';
 import { icon } from './components/icons.js';
@@ -12,8 +13,11 @@ import chats from './screens/chats.js';
 import chat from './screens/chat.js';
 import projectsList from './screens/projects.js';
 import projectPage from './screens/project.js';
+import files from './screens/files.js';
+import memory from './screens/memory.js';
 
 initTheme();
+applyTextSize();
 
 // Screens. Each is { title, render(el) }. Stubs are replaced stage by stage.
 register('/home', home);
@@ -26,8 +30,8 @@ register('/settings', settings);
 register('/artifacts', comingScreen({ title: 'Artifacts', icon: 'layers', text: 'Documents, pages and diagrams NOVA has made.', stage: 6 }));
 register('/research', comingScreen({ title: 'Research', icon: 'search', text: 'Sources, findings and reports.', stage: 6 }));
 register('/studio', comingScreen({ title: 'Coding studio', icon: 'code', text: 'Editor, file explorer and preview.', stage: 6 }));
-register('/files', comingScreen({ title: 'Files', icon: 'file', text: 'Uploads, previews and analysis.', stage: 5 }));
-register('/memory', comingScreen({ title: 'Memory', icon: 'brain', text: 'See, edit and delete what NOVA remembers.', stage: 5 }));
+register('/files', files);
+register('/memory', memory);
 register('/voice', comingScreen({ title: 'Voice', icon: 'mic', text: 'Talk with NOVA hands-free.', stage: 7 }));
 
 // Top bar
