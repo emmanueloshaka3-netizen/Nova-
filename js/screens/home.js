@@ -53,7 +53,7 @@ export default {
     el.querySelector('#composer-slot').replaceWith(composer.el);
 
     const prefill = { code: 'Help me write code that ', research: 'Research this topic for me: ' };
-    el.addEventListener('click', (e) => {
+    el.firstElementChild.addEventListener('click', (e) => {
       const qa = e.target.closest('[data-qa]')?.dataset.qa;
       if (qa === 'ask') composer.focus();
       else if (prefill[qa]) composer.setValue(prefill[qa]);
