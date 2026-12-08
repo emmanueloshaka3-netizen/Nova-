@@ -18,6 +18,10 @@
   --ease: cubic-bezier(.2,.7,.2,1);
   --dur: 180ms;
 
+  /* Safe areas: the browser value, or the one Capacitor injects inside the Android app */
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+
   --success: #3FC98A; --warning: #F2B33D; --error: #F0606E;
   --grad: linear-gradient(135deg, #35D9F5, #8B6CFF);
 }
