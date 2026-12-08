@@ -6,7 +6,6 @@ import { icon } from './components/icons.js';
 import { logoMark } from './components/logo.js';
 import { renderTabbar, markActive } from './components/nav.js';
 import { initDrawer, openDrawer, markDrawer } from './components/drawer.js';
-import { comingScreen } from './screens/stub.js';
 import settings from './screens/settings.js';
 import home from './screens/home.js';
 import chats from './screens/chats.js';
@@ -20,9 +19,12 @@ import create from './screens/create.js';
 import artifacts from './screens/artifacts.js';
 import artifact from './screens/artifact.js';
 import research from './screens/research.js';
+import voice from './screens/voice.js';
+import { initNative } from './core/native.js';
 
 initTheme();
 applyTextSize();
+initNative();
 
 // Screens. Each is { title, render(el) }. Stubs are replaced stage by stage.
 register('/home', home);
@@ -38,7 +40,7 @@ register('/research', research);
 register('/studio', studio);
 register('/files', files);
 register('/memory', memory);
-register('/voice', comingScreen({ title: 'Voice', icon: 'mic', text: 'Talk with NOVA hands-free.', stage: 7 }));
+register('/voice', voice);
 
 // Top bar
 const topbar = document.getElementById('topbar');
