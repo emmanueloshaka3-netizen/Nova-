@@ -59,7 +59,7 @@ function detail(el, id) {
           <button class="icon-btn ${f.key ? 'on' : ''}" data-star="${f.id}" aria-pressed="${f.key}" aria-label="Mark as key insight">${icon('bookmark')}</button>
           <button class="icon-btn" data-delfind="${f.id}" aria-label="Delete finding">${icon('trash')}</button></div>`).join('') || '<div class="empty"><p class="muted">No findings yet. Write down what you learn.</p></div>'}`;
     },
-    report: (x) => `<div class="file-actions"><button class="btn" data-build>${x.report ? 'Rebuild report' : 'Build report'}</button>${x.report ? '<button data-copy>Copy</button><button data-dl>Download .md</button>' : ''}<button data-ask>Ask NOVA (demo)</button></div>
+    report: (x) => `<div class="file-actions"><button class="btn" data-build>${x.report ? 'Rebuild report' : 'Build report'}</button>${x.report ? '<button data-copy>Copy</button><button data-dl>Download .md</button>' : ''}<button data-ask>Ask NOVA</button></div>
       ${x.report ? `<div class="md doc card">${renderMarkdown(x.report)}</div>` : '<div class="empty"><p class="muted">Build a report from your sources and findings.</p></div>'}
       <p class="muted small">The report is assembled from your notes with a template. It is not written by AI. Everything is saved on this device automatically.</p>`,
   };
