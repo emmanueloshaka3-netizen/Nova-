@@ -46,7 +46,7 @@ export default {
         <div><p class="muted small">Response length</p>${seg('length', LENGTHS, p.length)}</div>
         <div><p class="muted small">Format</p>${seg('format', FORMATS, p.format)}</div>
         <div class="field"><label for="ci">Custom instructions</label><textarea id="ci" rows="4" maxlength="1500" data-pref="instructions" placeholder="For example: explain things step by step.">${esc(p.instructions)}</textarea></div>
-        <p class="muted small">Saved on this device and sent with your messages once NOVA is connected. The demo replies ignore them. NOVA is designed to say when it is unsure and to point out mistaken assumptions.</p></section>
+        <p class="muted small">Saved on this device and sent with your messages when NOVA replies. NOVA is designed to say when it is unsure and to point out mistaken assumptions.</p></section>
 
       <section class="card stack"><h2>Memory</h2>
         ${toggle('memoryEnabled', 'Memory', 'NOVA only remembers what you add.', p.memoryEnabled)}
@@ -65,7 +65,7 @@ export default {
 
       <section class="card stack"><h2>Usage on this device</h2>
         <div class="stat-grid">${[['Chats', u.chats], ['Messages', u.messages], ['Projects', u.projects], ['Files', u.files], ['Memories', u.memories], ['Storage', `${u.kb} KB`]].map(([l, v]) => `<div class="stat"><strong>${v}</strong><span class="muted small">${l}</span></div>`).join('')}</div>
-        <p class="muted small">Demo mode: AI usage is not measured because no AI is connected.</p></section>
+        <p class="muted small">AI usage is not measured here yet. The server limits how many messages each person can send.</p></section>
 
       <section class="card stack"><h2>Account</h2>
         <button class="btn ghost" data-signout>Sign out</button>
@@ -110,4 +110,4 @@ export default {
     };
   },
 };
-  
+                                          
