@@ -47,14 +47,14 @@ export default {
       s.setAttribute('aria-pressed', String(chat().saved));
     };
 
-    const userHTML = (m) => {
+    const userHTML = (m, retry) => {
       if (editing === m.id) {
         return `<div class="msg user editing"><textarea class="edit-ta" rows="3" aria-label="Edit message">${esc(m.text)}</textarea>
           <div class="modal-actions"><button class="btn ghost" data-act="cancel">Cancel</button><button class="btn" data-act="resend" data-id="${m.id}">Save and resend</button></div></div>`;
       }
       const files = (m.files || []).map((f) => `<span class="chip">${icon('file')}<span>${esc(f.name)}</span></span>`).join('');
       return `<div class="msg user"><div class="bubble">${esc(m.text)}${files ? `<div class="chips">${files}</div>` : ''}</div>
-        <div class="actions">${btn('edit', m.id, 'Edit message', 'pencil')}</div></div>`;
+        <div class="actions">${btn('edit', m.id, 'Edit message', 'pencil')}${retry ? `${btn('retry', m.id, 'Try again', 'refresh')}<span class="muted small" style="align-self:center">No reply yet. Tap to try again.</span>` : ''}</div></div>`;
     };
     const aiHTML = (m, last) => `<div class="msg ai"><span class="avatar">${logoMark()}</span><div class="ai-body">
       ${m.mock ? `<span class="tag">${AI_TAG}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
@@ -65,7 +65,7 @@ export default {
       const ms = chat().messages;
       const lastAi = [...ms].reverse().find((m) => m.role === 'ai')?.id;
       msgsEl.innerHTML = ms.length
-        ? ms.map((m) => (m.role === 'user' ? userHTML(m) : aiHTML(m, m.id === lastAi && !busy))).join('')
+        ? ms.map((m, i) => (m.role === 'user' ? userHTML(m, i === ms.length - 1 && !busy) : aiHTML(m, m.id === lastAi && !busy))).join('')
         : `<div class="empty"><h2>Start the conversation</h2><p class="muted">${isLive() ? 'Type a message below to start.' : 'Type a message below. Replies are demo replies until NOVA is connected to a backend.'}</p></div>`;
       header();
       stick();
@@ -132,6 +132,7 @@ export default {
           catch { toast('Copy is not available here.', 'error'); }
           break;
         case 'regen': chats.truncate(id, idx); reply(); break;
+        case 'retry': reply(); break;
         case 'up': case 'down': {
           const v = b.dataset.act;
           chats.patchMessage(id, mid, { fb: ms[idx].fb === v ? null : v });
@@ -174,3 +175,4 @@ export default {
     }
   },
 };
+          
