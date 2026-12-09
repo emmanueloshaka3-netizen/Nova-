@@ -29,7 +29,7 @@ export default {
       <div class="stack" id="stage"></div>
       <div class="file-actions"><button data-dl>Download</button><button data-copy>Copy</button><button data-share>Share</button><button data-hist>History</button><button data-ask>Improve with NOVA</button></div>
       <div id="hist" class="stack" hidden></div>
-      <p class="muted small">Prototype: you build artifacts yourself. "Improve with NOVA" opens a demo chat.</p></div>`;
+      <p class="muted small">Prototype: you build artifacts yourself. "Improve with NOVA" opens a chat.</p></div>`;
     const $ = (s) => el.querySelector(s);
     const art = () => store.get(id);
     let mode = 'view', dirty = false;
@@ -91,3 +91,4 @@ export default {
     draw();
   },
 };
+        
