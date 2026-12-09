@@ -37,7 +37,7 @@ export default {
         <span class="file-info"><strong>${esc(f.name)}</strong><span class="muted small">${fmt(f.size)} · ${timeAgo(f.added)}${f.label ? ` · ${esc(f.label)}` : ''}</span></span></summary>
         <div class="file-body">${preview}
           <div class="file-actions"><button data-act="ask">Ask NOVA</button><button data-act="sum">Summarize</button><button data-act="label">Label</button><button data-act="del" class="danger-text">Delete</button></div>
-          <p class="muted small">Analysis arrives with the backend. Ask and Summarize open a demo chat.</p></div></details>`;
+          <p class="muted small">NOVA cannot read the inside of files yet. Ask and Summarize open a chat where it only sees the file name.</p></div></details>`;
     }
 
     function draw() {
@@ -95,3 +95,4 @@ export default {
     draw();
   },
 };
+        
