@@ -4,7 +4,7 @@ import { navigate } from '../core/router.js';
 import { esc } from '../core/util.js';
 import { getPrefs, setPref } from '../core/prefs.js';
 import * as chats from '../core/chatstore.js';
-import { streamReply, MOCK_TAG } from '../services/mock-ai.js';
+import { streamReply, isLive, AI_TAG } from '../services/ai.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
@@ -19,7 +19,7 @@ export default {
   render(el) {
     const p0 = getPrefs();
     el.innerHTML = `<div class="voice">
-      <div class="list-head"><h1>Voice</h1><span class="tag">${MOCK_TAG}</span></div>
+      <div class="list-head"><h1>Voice</h1>${isLive() ? '' : `<span class="tag">${AI_TAG}</span>`}</div>
       <div class="orb-wrap"><div class="orb" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><div class="bars"><b></b><b></b><b></b><b></b><b></b></div></div>
         <p id="vstate" role="status" aria-live="polite">${LABEL.idle}</p><p id="live" class="muted small" aria-live="polite"></p></div>
       <div class="vtrans" id="trans" aria-label="Conversation transcript"><p class="muted small" id="vhint">Your conversation appears here.</p></div>
@@ -34,7 +34,7 @@ export default {
         <div class="field"><label for="vsel">Voice</label><select id="vsel"></select></div>
         <div class="field"><label for="vrate">Speed: <span id="vrv">${p0.voiceRate}</span>×</label><input type="range" id="vrate" min="0.7" max="1.4" step="0.1" value="${p0.voiceRate}"></div>
         <button class="btn ghost" type="button" data-test>Test voice</button></div></details>
-      <p class="muted small">Prototype: replies are demo replies, so NOVA only reads out what was written in advance.</p></div>`;
+      <p class="muted small">${isLive() ? 'NOVA reads its replies aloud using your device voice.' : 'Prototype: replies are demo replies, so NOVA only reads out what was written in advance.'}</p></div>`;
 
     const $ = (s) => el.querySelector(s);
     const orb = $('.orb'), trans = $('#trans'), live = $('#live'), mic = $('[data-mic]');
@@ -49,7 +49,7 @@ export default {
       $('#vhint')?.remove();
       const d = document.createElement('div');
       d.className = `vb ${role}`;
-      if (role === 'user') d.textContent = text; else d.innerHTML = `<span class="tag">${MOCK_TAG}</span><div class="md">${renderMarkdown(text)}</div>`;
+      if (role === 'user') d.textContent = text; else d.innerHTML = `${isLive() ? '' : `<span class="tag">${AI_TAG}</span>`}<div class="md">${renderMarkdown(text)}</div>`;
       trans.append(d); trans.scrollTop = trans.scrollHeight;
       return d.querySelector('.md') || d;
     };
@@ -80,10 +80,21 @@ export default {
       setState('thinking');
       ctrl = new AbortController();
       const target = bubble('ai', '…');
-      let out = '';
-      const r = await streamReply(text, { signal: ctrl.signal, onToken: (t) => { out += t; target.innerHTML = renderMarkdown(out); trans.scrollTop = trans.scrollHeight; } });
+      let out = '', r;
+      try {
+        r = await streamReply(chats.get(convId).messages, {
+          signal: ctrl.signal,
+          onToken: (t) => { out += t; target.innerHTML = renderMarkdown(out); trans.scrollTop = trans.scrollHeight; },
+          onStatus: (msg) => { if (!out) target.textContent = msg; },
+        });
+      } catch (err) {
+        ctrl = null;
+        target.closest('.vb')?.remove();
+        toast(err.message || 'Could not get a reply. Try again.', 'error');
+        return setState('idle');
+      }
       ctrl = null;
-      if (out.trim()) chats.addMessage(convId, { role: 'ai', text: out, mock: true });
+      if (out.trim()) chats.addMessage(convId, { role: 'ai', text: out, mock: !isLive() });
       if (r.stopped || !el.isConnected) return setState('idle');
       speak(out);
     }
@@ -131,3 +142,4 @@ export default {
     if (synth) { fillVoices(); synth.onvoiceschanged = fillVoices; }
   },
 };
+  
