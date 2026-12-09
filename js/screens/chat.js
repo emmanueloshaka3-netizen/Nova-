@@ -7,7 +7,7 @@ import { toast } from '../components/toast.js';
 import { navigate } from '../core/router.js';
 import { esc } from '../core/util.js';
 import * as chats from '../core/chatstore.js';
-import { streamReply, MOCK_TAG } from '../services/mock-ai.js';
+import { streamReply, isLive, AI_TAG } from '../services/ai.js';
 
 const btn = (act, id, label, ic, pressed) =>
   `<button type="button" data-act="${act}" data-id="${id}" aria-label="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${icon(ic)}</button>`;
@@ -57,7 +57,7 @@ export default {
         <div class="actions">${btn('edit', m.id, 'Edit message', 'pencil')}</div></div>`;
     };
     const aiHTML = (m, last) => `<div class="msg ai"><span class="avatar">${logoMark()}</span><div class="ai-body">
-      ${m.mock ? `<span class="tag">${MOCK_TAG}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
+      ${m.mock ? `<span class="tag">${AI_TAG}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
       <div class="actions">${btn('copy', m.id, 'Copy response', 'copy')}${last ? btn('regen', m.id, 'Regenerate response', 'refresh') : ''}
       ${btn('up', m.id, 'Good response', 'up', m.fb === 'up')}${btn('down', m.id, 'Poor response', 'down', m.fb === 'down')}</div></div></div>`;
 
@@ -66,7 +66,7 @@ export default {
       const lastAi = [...ms].reverse().find((m) => m.role === 'ai')?.id;
       msgsEl.innerHTML = ms.length
         ? ms.map((m) => (m.role === 'user' ? userHTML(m) : aiHTML(m, m.id === lastAi && !busy))).join('')
-        : `<div class="empty"><h2>Start the conversation</h2><p class="muted">Type a message below. Replies are demo replies until NOVA is connected to a backend.</p></div>`;
+        : `<div class="empty"><h2>Start the conversation</h2><p class="muted">${isLive() ? 'Type a message below to start.' : 'Type a message below. Replies are demo replies until NOVA is connected to a backend.'}</p></div>`;
       header();
       stick();
     }
@@ -79,19 +79,22 @@ export default {
       render();
       const holder = document.createElement('div');
       holder.className = 'msg ai';
-      holder.innerHTML = `<span class="avatar">${logoMark()}</span><div class="ai-body"><span class="tag">${MOCK_TAG}</span>
+      holder.innerHTML = `<span class="avatar">${logoMark()}</span><div class="ai-body">${isLive() ? '' : `<span class="tag">${AI_TAG}</span>`}
         <div class="md"><span class="typing" role="status" aria-label="NOVA is typing"><i></i><i></i><i></i></span></div></div>`;
       msgsEl.append(holder); stick();
       const mdEl = holder.querySelector('.md');
-      const lastUser = [...chat().messages].reverse().find((m) => m.role === 'user')?.text || '';
       let text = '';
       try {
-        const r = await streamReply(lastUser, { signal: ctrl.signal, onToken: (t) => { text += t; mdEl.innerHTML = renderMarkdown(text); stick(); } });
+        const r = await streamReply(chat().messages, {
+          signal: ctrl.signal,
+          onToken: (t) => { text += t; mdEl.innerHTML = renderMarkdown(text); stick(); },
+          onStatus: (msg) => { if (!text) mdEl.innerHTML = `<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><p class="muted small">${esc(msg)}</p>`; },
+        });
         text = r.text;
-        if (text.trim()) chats.addMessage(id, { role: 'ai', text, mock: true });
+        if (text.trim()) chats.addMessage(id, { role: 'ai', text, mock: !isLive() });
       } catch (err) {
         console.error(err);
-        toast('Could not generate a reply. Try again.', 'error');
+        toast(err.message || 'Could not generate a reply. Try again.', 'error');
       } finally {
         removeEventListener('hashchange', stop);
         busy = false; ctrl = null; composer.setBusy(false);
@@ -171,4 +174,3 @@ export default {
     }
   },
 };
-                                
