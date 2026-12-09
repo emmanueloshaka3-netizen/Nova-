@@ -25,7 +25,7 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
     messages: history.map((m) => ({ role: m.role, text: withFiles(m) })),
     prefs: { personality: p.personality, length: p.length, format: p.format, language: p.language, customPersonality: p.customPersonality, instructions: p.instructions },
   };
-  const slow = setTimeout(() => onStatus?.('Waking up the server. The first reply can take up to a minute…'), 6000);
+  const slow = setTimeout(() => onStatus?.('This is taking a while. The server may be waking up (up to a minute the first time), or the AI is busy…'), 6000);
   let out = '';
   try {
     const res = await fetch(`${API_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
@@ -57,4 +57,4 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
     if (e instanceof TypeError) throw new Error('Could not reach the NOVA server. Check your internet connection.');
     throw e;
   } finally { clearTimeout(slow); }
-         }
+}
