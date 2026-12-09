@@ -116,7 +116,7 @@ export default {
             <button class="btn ghost" data-explain>Explain</button><p id="hint" class="pre"></p></section>
           <section class="card stack"><h2>Quick checks</h2><p class="muted small">Rule-based checks on the open file, not AI.</p>
             <button class="btn ghost" data-check>Check ${cur() ? esc(cur().name) : 'file'}</button><div id="findings" class="stack"></div></section>
-          <section class="card stack"><h2>Generate code</h2><p class="muted small">Opens a chat. Replies are demo replies until NOVA is connected.</p>
+          <section class="card stack"><h2>Generate code</h2><p class="muted small">Opens a chat with NOVA.</p>
             <button class="btn ghost" data-gen>Describe what you need</button></section>${lastErr ? `<template id="lasterr">${esc(lastErr)}</template>` : ''}`;
       },
     };
@@ -191,3 +191,4 @@ export default {
     draw();
   },
 };
+                                                                                                                                                                                                                           
