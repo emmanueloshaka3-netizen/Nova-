@@ -25,11 +25,15 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
     messages: history.map((m) => ({ role: m.role, text: withFiles(m) })),
     prefs: { personality: p.personality, length: p.length, format: p.format, language: p.language, customPersonality: p.customPersonality, instructions: p.instructions },
   };
-  const slow = setTimeout(() => onStatus?.('This is taking a while. The server may be waking up (up to a minute the first time), or the AI is busy…'), 6000);
+  const began = Date.now();
+  let ticker;
+  const slow = setTimeout(() => {
+    const say = () => onStatus?.(`Still working (${Math.round((Date.now() - began) / 1000)}s). The server may be waking up, which can take a minute the first time, or the AI is busy…`);
+    say(); ticker = setInterval(say, 1000);
+  }, 6000);
   let out = '';
   try {
     const res = await fetch(`${API_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
-    clearTimeout(slow);
     if (!res.ok) {
       let msg = 'NOVA could not reply. Try again.';
       try { msg = (await res.json()).error || msg; } catch { /* keep default */ }
@@ -48,7 +52,7 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
         buf = buf.slice(i + 2);
         if (!line) continue;
         let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
-        if (ev.t) { out += ev.t; onToken(ev.t); } else if (ev.error) throw new Error(ev.error);
+        if (ev.t) { if (!out) { clearTimeout(slow); clearInterval(ticker); } out += ev.t; onToken(ev.t); } else if (ev.error) throw new Error(ev.error);
       }
     }
     return { text: out, stopped: false };
@@ -56,5 +60,5 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
     if (signal?.aborted) return { text: out, stopped: true };
     if (e instanceof TypeError) throw new Error('Could not reach the NOVA server. Check your internet connection.');
     throw e;
-  } finally { clearTimeout(slow); }
+  } finally { clearTimeout(slow); clearInterval(ticker); }
 }
