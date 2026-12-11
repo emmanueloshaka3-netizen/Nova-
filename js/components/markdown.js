@@ -10,7 +10,7 @@ function codeBlock(part) {
   return `<div class="code"><div class="code-head"><span>${esc(lang)}</span><button type="button" data-copy-code>Copy</button></div><pre><code>${highlight(code, lang.toLowerCase())}</code></pre></div>`;
 }
 
-const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g, '$1<em>$2</em>');
 
 function blocks(text) {
   return text.split(/\n{2,}/).map((b) => {
