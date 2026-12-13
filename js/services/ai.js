@@ -1,5 +1,6 @@
 import { API_URL } from '../config.js';
 import { getPrefs } from '../core/prefs.js';
+import { getClock } from '../core/clock.js';
 import { streamReply as demoReply, MOCK_TAG } from './mock-ai.js';
 
 // Talks to the NOVA server, which holds the AI key. Falls back to demo replies when no server is set.
@@ -23,6 +24,7 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
   const p = getPrefs();
   const body = {
     messages: history.map((m) => ({ role: m.role, text: withFiles(m) })),
+    clock: getClock(), // fresh device date, time and time zone for every message
     prefs: { personality: p.personality, length: p.length, format: p.format, language: p.language, customPersonality: p.customPersonality, instructions: p.instructions },
   };
   const began = Date.now();
@@ -61,4 +63,4 @@ export async function streamReply(history, { signal, onToken, onStatus }) {
     if (e instanceof TypeError) throw new Error('Could not reach the NOVA server. Check your internet connection.');
     throw e;
   } finally { clearTimeout(slow); clearInterval(ticker); }
-}
+      }
