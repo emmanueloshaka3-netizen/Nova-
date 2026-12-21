@@ -4,7 +4,8 @@ import { navigate } from '../core/router.js';
 import { esc } from '../core/util.js';
 import { getPrefs, setPref } from '../core/prefs.js';
 import * as chats from '../core/chatstore.js';
-import { streamReply, isLive, AI_TAG } from '../services/ai.js';
+import { streamReply, isLive, AI_TAG, orchestrator } from '../services/ai.js';
+import { paintStrip, predictState, switchNote } from '../ai/ui.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
@@ -20,6 +21,7 @@ export default {
     const p0 = getPrefs();
     el.innerHTML = `<div class="voice">
       <div class="list-head"><h1>Voice</h1>${isLive() ? '' : `<span class="tag">${AI_TAG}</span>`}</div>
+      <div class="ai-strip" id="ai-strip" role="status"></div>
       <div class="orb-wrap"><div class="orb" data-state="idle" aria-hidden="true"><i></i><i></i><i></i><div class="bars"><b></b><b></b><b></b><b></b><b></b></div></div>
         <p id="vstate" role="status" aria-live="polite">${LABEL.idle}</p><p id="live" class="muted small" aria-live="polite"></p></div>
       <div class="vtrans" id="trans" aria-label="Conversation transcript"><p class="muted small" id="vhint">Your conversation appears here.</p></div>
@@ -37,6 +39,9 @@ export default {
       <p class="muted small">${isLive() ? 'NOVA reads its replies aloud using your device voice.' : 'Prototype: replies are demo replies, so NOVA only reads out what was written in advance.'}</p></div>`;
 
     const $ = (s) => el.querySelector(s);
+    const stripEl = $('#ai-strip');
+    const showProvider = (info) => paintStrip(stripEl, { kind: info.kind, label: info.label, model: info.model, mode: info.mode, note: info.fellBack ? switchNote(info.reason) : '' });
+    predictState(orchestrator).then((st) => { if (el.isConnected) paintStrip(stripEl, st); }).catch(() => {});
     const orb = $('.orb'), trans = $('#trans'), live = $('#live'), mic = $('[data-mic]');
     let state = 'idle', convId = null, recog = null, ctrl = null, muted = false;
 
@@ -84,6 +89,7 @@ export default {
       try {
         r = await streamReply(chats.get(convId).messages, {
           signal: ctrl.signal,
+          onProvider: showProvider,
           onToken: (t) => { out += t; target.innerHTML = renderMarkdown(out); trans.scrollTop = trans.scrollHeight; },
           onStatus: (msg) => { if (!out) target.textContent = msg; },
         });
@@ -94,7 +100,7 @@ export default {
         return setState('idle');
       }
       ctrl = null;
-      if (out.trim()) chats.addMessage(convId, { role: 'ai', text: out, mock: !isLive() });
+      if (out.trim()) chats.addMessage(convId, { role: 'ai', text: out, mock: Boolean(r.demo), provider: r.provider, model: r.model });
       if (r.stopped || !el.isConnected) return setState('idle');
       speak(out);
     }
@@ -142,4 +148,3 @@ export default {
     if (synth) { fillVoices(); synth.onvoiceschanged = fillVoices; }
   },
 };
-  
