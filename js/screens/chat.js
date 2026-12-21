@@ -7,7 +7,8 @@ import { toast } from '../components/toast.js';
 import { navigate } from '../core/router.js';
 import { esc } from '../core/util.js';
 import * as chats from '../core/chatstore.js';
-import { streamReply, isLive, AI_TAG } from '../services/ai.js';
+import { streamReply, isLive, AI_TAG, orchestrator } from '../services/ai.js';
+import { paintStrip, predictState, providerLabel, switchNote } from '../ai/ui.js';
 
 const btn = (act, id, label, ic, pressed) =>
   `<button type="button" data-act="${act}" data-id="${id}" aria-label="${label}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}>${icon(ic)}</button>`;
@@ -28,12 +29,15 @@ export default {
         <button class="icon-btn" data-save aria-label="Save conversation">${icon('bookmark')}</button>
         <button class="icon-btn" data-del aria-label="Delete conversation">${icon('trash')}</button>
       </div>
+      <div class="ai-strip" id="ai-strip" role="status"></div>
       <div class="msgs" id="msgs"></div>
       <div id="composer-slot"></div>
     </div>`;
 
     const $ = (s) => el.querySelector(s);
     const msgsEl = $('#msgs');
+    const stripEl = $('#ai-strip');
+    const showProvider = (info) => paintStrip(stripEl, { kind: info.kind, label: info.label, model: info.model, mode: info.mode, note: info.fellBack ? switchNote(info.reason) : '' });
     let busy = false, ctrl = null, editing = null, pinned = true;
 
     msgsEl.addEventListener('scroll', () => { pinned = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 80; });
@@ -57,7 +61,7 @@ export default {
         <div class="actions">${btn('edit', m.id, 'Edit message', 'pencil')}${retry ? `${btn('retry', m.id, 'Try again', 'refresh')}<span class="muted small" style="align-self:center">No reply yet. Tap to try again.</span>` : ''}</div></div>`;
     };
     const aiHTML = (m, last) => `<div class="msg ai"><span class="avatar">${logoMark()}</span><div class="ai-body">
-      ${m.mock ? `<span class="tag">${AI_TAG}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
+      ${m.mock ? `<span class="tag">${AI_TAG}</span>` : ''}${m.provider ? `<span class="prov">${esc(providerLabel(m))}</span>` : ''}<div class="md">${renderMarkdown(m.text)}</div>
       <div class="actions">${btn('copy', m.id, 'Copy response', 'copy')}${last ? btn('regen', m.id, 'Regenerate response', 'refresh') : ''}
       ${btn('up', m.id, 'Good response', 'up', m.fb === 'up')}${btn('down', m.id, 'Poor response', 'down', m.fb === 'down')}</div></div></div>`;
 
@@ -87,11 +91,12 @@ export default {
       try {
         const r = await streamReply(chat().messages, {
           signal: ctrl.signal,
+          onProvider: showProvider,
           onToken: (t) => { text += t; mdEl.innerHTML = renderMarkdown(text); stick(); },
           onStatus: (msg) => { if (!text) mdEl.innerHTML = `<span class="typing" aria-hidden="true"><i></i><i></i><i></i></span><p class="muted small">${esc(msg)}</p>`; },
         });
         text = r.text;
-        if (text.trim()) chats.addMessage(id, { role: 'ai', text, mock: !isLive() });
+        if (text.trim()) chats.addMessage(id, { role: 'ai', text, mock: Boolean(r.demo), provider: r.provider, model: r.model });
       } catch (err) {
         console.error(err);
         toast(err.message || 'Could not generate a reply. Try again.', 'error');
@@ -167,6 +172,7 @@ export default {
     };
 
     render();
+    predictState(orchestrator).then((st) => { if (el.isConnected) paintStrip(stripEl, st); }).catch(() => {});
     // Arrived from Home with a first message that still needs a reply.
     const ms = chat().messages;
     if (params.reply === '1' && ms.at(-1)?.role === 'user') {
@@ -175,4 +181,3 @@ export default {
     }
   },
 };
-          
