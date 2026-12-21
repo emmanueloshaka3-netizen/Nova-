@@ -7,6 +7,7 @@ const DEFAULTS = {
   length: 'balanced', format: 'auto', instructions: '',
   memoryEnabled: true, notifyUpdates: false, notifyReminders: false,
   voiceName: '', voiceRate: 1, speakReplies: true,
+  aiMode: 'auto',
 };
 let prefs = { ...DEFAULTS, ...load('prefs', {}) };
 
