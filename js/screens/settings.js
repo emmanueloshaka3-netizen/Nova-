@@ -6,7 +6,15 @@ import { confirmDialog, formDialog } from '../components/modal.js';
 import { esc } from '../core/util.js';
 import * as chats from '../core/chatstore.js';
 import { exportData, resetAll, usage } from '../core/datatools.js';
+import { orchestrator } from '../services/ai.js';
+import { normaliseMode } from '../ai/types.js';
 
+const MODES = [['auto', 'Automatic'], ['offline', 'Offline'], ['online', 'Online']];
+const MODE_HELP = {
+  auto: 'Uses cloud AI when available. If the cloud is unreachable, slow or over its limit, NOVA switches to on-device AI and tells you. Needs a downloaded on-device model to switch.',
+  offline: 'Uses only on-device AI. Nothing you type is sent to the cloud.',
+  online: 'Uses only cloud AI. NOVA never switches to on-device AI by itself.',
+};
 const THEMES = [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']];
 const SIZES = [['small', 'Small'], ['default', 'Default'], ['large', 'Large']];
 const STYLES = [['professional', 'Professional'], ['friendly', 'Friendly'], ['analytical', 'Analytical'], ['creative', 'Creative'], ['concise', 'Concise'], ['detailed', 'Detailed'], ['custom', 'Custom']];
@@ -38,6 +46,12 @@ export default {
         <div><p class="muted small">Text size</p>${seg('textSize', SIZES, p.textSize)}</div>
         <div class="field"><label for="lang">Reply language</label><select id="lang" data-pref="language">${LANGS.map(([v, l]) => `<option value="${v}" ${v === p.language ? 'selected' : ''}>${l}</option>`).join('')}</select>
           <p class="muted small">The app itself is in English. This is saved for when NOVA is connected.</p></div></section>
+
+      <section class="card stack"><h2>AI mode</h2>
+        ${seg('aiMode', MODES, normaliseMode(p.aiMode))}
+        <p class="muted small" id="mode-help">${MODE_HELP[normaliseMode(p.aiMode)]}</p>
+        <div id="ai-status" class="stack" style="gap:4px"><p class="muted small">Checking…</p></div>
+        <p class="muted small">On-device AI is not installed yet. Until it is, Offline mode cannot answer and Automatic mode behaves like Online.</p></section>
 
       <section class="card stack"><h2>AI personality</h2>
         ${pills('personality', STYLES, p.personality)}
@@ -79,8 +93,20 @@ export default {
       if (!key) return;
       setPref(key, t.type === 'checkbox' ? t.checked : t.value);
       if (key === 'personality') $('#custom-wrap').hidden = t.value !== 'custom';
+      if (key === 'aiMode') { $('#mode-help').textContent = MODE_HELP[normaliseMode(t.value)]; showStatus(); }
       toast('Saved', 'success');
     });
+
+    function showStatus() {
+      orchestrator.describe().then((d) => {
+        const box = el.querySelector('#ai-status');
+        if (!box) return;
+        const cloud = d.cloud.demo ? 'Demo replies only (no server set)' : d.cloud.ready ? `Ready (${d.cloudInfo.model})` : 'Unavailable while offline';
+        const local = d.local.ready ? `Ready (${d.localInfo.model})` : d.local.message || 'No model installed';
+        box.innerHTML = `<p class="muted small">Connection: ${d.online ? 'online' : 'offline'} (reported by your device)</p><p class="muted small">Cloud AI: ${cloud}</p><p class="muted small">On-device AI: ${local}</p>`;
+      }).catch(() => {});
+    }
+    showStatus();
 
     $('[data-edit-profile]')?.addEventListener('click', async () => {
       const v = await formDialog({ title: 'Edit profile', fields: [
@@ -110,4 +136,3 @@ export default {
     };
   },
 };
-                                          
